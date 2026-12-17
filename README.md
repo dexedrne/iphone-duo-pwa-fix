@@ -1,0 +1,54 @@
+# iPhone Duo PWA landscape fix
+
+On an unfolded iPhone Duo running iOS 27.2.1, a Home Screen web app left an **84‑point strip** on the right in landscape. Changing the viewport after launch let the page paint all the way to the edge.
+
+[Download the script](https://raw.githubusercontent.com/dexedrne/iphone-duo-pwa-fix/main/duo-fit.js) · [Try Edge Check](https://survivors.lol/edge.html) · [Self-host the example](example.html)
+
+## Install
+
+Save [duo-fit.js](duo-fit.js) on your own site. Load it once in the head, after your existing viewport tag. If your page already has a viewport tag, add only the script line.
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./duo-fit.js"></script>
+```
+
+Keep zoom available in your app. The diagnostic example reproduces the original game’s fixed 1× starting viewport for comparison. In Chromium emulation a zoomable page sometimes returned from Split View at 1.097×. The script intentionally leaves non‑1× views alone to respect user zoom. Check this transition with your own viewport settings.
+
+There are no dependencies, network requests or storage writes. Keep the [MIT notice](LICENSE) with the script.
+
+## Why the numbers disagree
+
+These measurements came from the same test page on one physical device in landscape at 1× zoom.
+
+| Launch | Painted area in points | Gap on the right |
+| --- | ---: | ---: |
+| Safari tab | 951 × 537 | 0 |
+| Home Screen, default | 867 × 669 | 84 |
+| Home Screen, cover alone | 867 × 669 | 84 |
+| Home Screen, explicit size after layout | 951 × 669 | 0 |
+
+**The page can fill the display while both `innerWidth` and `visualViewport.width` still report 867.** The document and test field measured 951 wide. A 16 CSS pixel ruler reached the last column of a 2853 × 2007 screenshot at its full 48 physical pixels. Reverting the change based on the reported visible width brought the bar back.
+
+For a game, size the renderer from its container’s `clientWidth` and `clientHeight`. Use a `ResizeObserver` if that container changes size independently of the window. Keep controls clear of system indicators and check touch targets separately.
+
+## What the script does
+
+- Checks for standalone mode, a 3× pixel ratio and 1× zoom. The measured landscape widths were 867 and 951, with heights of 669 or 587 during transitions. A full 951 × 669 viewport needs no initial change.
+- Waits 550 ms for resizing to settle, then requests `width=951, height=669, initial-scale=1, viewport-fit=cover` on a matching constrained viewport.
+- Restores the original viewport before checking again on foreground, rotation or a page restored from the back-forward cache. This handles a stale tag after an app switch. The narrower layout may appear briefly.
+- Listens for window and visual viewport resizes so a narrow Split View can use the original settings. It never reloads the page.
+
+## Verify on your device
+
+1. Serve [example.html](example.html) and the script together over HTTPS. In Safari choose **Share → Add to Home Screen** and enable **Open as Web App**. Keep your existing install and its data.
+2. Launch the new icon in unfolded landscape. Check that the striped pink ruler stays at the far right and the gold lines remain visible on the other three edges.
+3. Switch apps and return. Wait two seconds. Repeat after rotating and after expanding from Split View. Check for clipped edges and misplaced taps.
+
+The initial edge-to-edge result was verified on hardware. App switching, page restoration, rotation and Split View recovery passed simulated browser tests. Recovery after switching apps still needs confirmation on hardware.
+
+The dimensions are a device-specific workaround. Other iOS versions and display settings may behave differently. If your page clips or zooms, remove the script and reload to restore your original layout.
+
+## Tests
+
+Run `node --test test.mjs` with Node.js 18 or later. The tests simulate viewport and lifecycle events. Only a device check can confirm where the pixels land.
