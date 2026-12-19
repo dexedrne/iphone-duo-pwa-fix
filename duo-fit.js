@@ -3,6 +3,7 @@
   const meta = document.querySelector('meta[name="viewport"]');
   if (!meta) return;
   const original = meta.content;
+  const plain = original.split(',').filter(part => !/^\s*viewport-fit\s*=/i.test(part)).join(',');
   const wide = 'width=951, height=669, initial-scale=1, viewport-fit=cover';
   let timer, launch;
   const ready = () => !document.hidden && window.visualViewport?.scale === 1 &&
@@ -17,9 +18,9 @@
       if (!ready()) return;
       const { width, height } = window.visualViewport;
       const landscape = (width === 867 || width === 951) && (height === 669 || height === 587);
-      if (landscape && meta.content === original) {
+      if (landscape && (meta.content === original || meta.content === plain)) {
         apply(wide);
-      } else if (!landscape && meta.content === wide) {
+      } else if (!landscape && (meta.content === wide || meta.content === plain && plain !== original)) {
         apply(original);
       }
     }, 550);
@@ -42,7 +43,9 @@
     if (event.persisted) return refresh();
     if (launch !== undefined) return;
     launch = setTimeout(() => {
-      if (meta.content === wide && document.body?.dataset?.playing == null) refresh();
+      if (!ready() || meta.content !== wide || document.body?.dataset?.playing != null) return;
+      apply(plain);
+      settle();
     }, 1300);
   });
   for (const type of ['pointerdown', 'keydown', 'focusin']) {

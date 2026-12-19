@@ -28,7 +28,7 @@ function page({ standalone = true, ratio = 3, meta = { content: original } } = {
     viewport.dispatchEvent(new Event('resize'));
     settle();
   }
-  return { document, events, meta, settle, resize, retry: () => retry?.() };
+  return { document, events, meta, settle, resize, retry: () => { const fn = retry; retry = undefined; fn?.(); } };
 }
 
 test('leaves tabs, other pixel ratios, zoom and unmatched sizes alone', () => {
@@ -103,4 +103,15 @@ test('retries an idle launch even when the viewport already reports full size', 
     p.retry();
     assert.equal(p.meta.content, wide);
   }
+});
+
+test('temporarily drops cover and restores the original on a turn during retry', () => {
+  const covered = original + ', viewport-fit=cover';
+  const p = page({meta:{content:covered}});
+  p.events.dispatchEvent(new Event('pageshow'));
+  p.settle();
+  p.retry();
+  assert.equal(p.meta.content, original);
+  p.resize(669, 951);
+  assert.equal(p.meta.content, covered);
 });
