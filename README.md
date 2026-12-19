@@ -1,6 +1,6 @@
 # iPhone Duo PWA landscape fix
 
-On an unfolded iPhone Duo running iOS 27.2.1, a Home Screen web app left an **84‑point strip** on the right in landscape. Changing the viewport after launch let the page paint all the way to the edge.
+On an unfolded iPhone Duo running iOS 27.2.1, a Home Screen web app left an **84‑point strip** on the right in landscape. Changing the viewport after launch filled the display in Edge Check. **It does not reliably clear the strip in Shuck County.** Check the physical edge before treating a reported width as success.
 
 [Download the script](https://raw.githubusercontent.com/dexedrne/iphone-duo-pwa-fix/main/duo-fit.js) · [Try Edge Check](https://survivors.lol/edge.html) · [Self-host the example](example.html)
 
@@ -32,7 +32,16 @@ These measurements came from the same test page on one physical device in landsc
 
 ### When the game still shows a strip
 
-On the Shuck County Home Screen app, the game stopped at physical pixel 2,600 (counting from zero). The remaining 252 pixels matched the page background. After opening the Home link in Safari and returning, game art reached pixel 2,852. That confirms the manual recovery on this device. The automatic retry still needs the same test on a cold launch.
+On the Shuck County Home Screen app, the game stopped at physical pixel 2,600 (counting from zero). The remaining 252 pixels matched the page background. After opening the Home link in Safari and returning, game art reached pixel 2,852. That confirms the manual recovery on this device. The automatic retry failed on a later cold launch. The game’s **Fit screen** button then forced the game layer to the full size. On the same phone we measured these results.
+
+| What we measured | Before tap | After tap |
+| --- | ---: | ---: |
+| Document width (CSS pixels) | 951 | 951 |
+| Game width (CSS pixels) | 951 | 951 |
+| Visible viewport after the tap (CSS pixels) | — | 867 |
+| Right strip (physical pixels) | 252 | 252 |
+
+The tap registered and the button changed to **Undo fit**. Forcing a 951-pixel game layer did not recover the hidden area. In this state, use **Home** on the Shuck County title screen, dismiss Safari and return to the app. This is a manual workaround. These measurements do not establish the underlying cause in iOS.
 
 Compare these values before and after switching apps. Replace `canvas` with the element that frames your game.
 
@@ -54,7 +63,7 @@ For a game, size the renderer from its container’s `clientWidth` and `clientHe
 
 - Checks for standalone mode, a 3× pixel ratio and 1× zoom. The measured landscape widths were 867 and 951, with heights of 669 or 587 during transitions. A fresh launch can report 951 × 669 while a bar is still visible.
 - Waits 550 ms for resizing to settle, then requests `width=951, height=669, initial-scale=1, viewport-fit=cover` on a matching viewport.
-- Temporarily releases viewport cover and retries the fit once 1.3 seconds after a fresh page appears. Interaction, focus, rotation or an app switch cancels the retry. A game can also set `data-playing` on the body to skip it. This workaround still needs device verification.
+- Temporarily releases viewport cover and retries the fit once 1.3 seconds after a fresh page appears. Interaction, focus, rotation or an app switch cancels the retry. A game can also set `data-playing` on the body to skip it. The retry alone was insufficient on the Shuck County device test.
 - Restores the original viewport before checking again on foreground, rotation or a page restored from the back-forward cache. This handles a stale tag after an app switch. The narrower layout may appear briefly.
 - Listens for window and visual viewport resizes so a narrow Split View can use the original settings. It never reloads the page.
 
@@ -64,7 +73,7 @@ For a game, size the renderer from its container’s `clientWidth` and `clientHe
 2. Launch the new icon in unfolded landscape. Check that the striped pink ruler stays at the far right and the gold lines remain visible on the other three edges.
 3. Switch apps and return. Wait two seconds. Repeat after rotating and after expanding from Split View. Check for clipped edges and misplaced taps.
 
-The initial edge-to-edge result was verified on hardware. App switching, page restoration, rotation and Split View recovery passed simulated browser tests. Check the automatic retry on hardware before relying on it.
+The initial Edge Check result was verified on hardware. App switching, page restoration, rotation and Split View recovery passed simulated browser tests. Check the automatic retry on hardware before relying on it.
 
 The dimensions are a device-specific workaround. Other iOS versions and display settings may behave differently. If your page clips or zooms, remove the script and reload to restore your original layout.
 
