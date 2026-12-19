@@ -30,6 +30,24 @@ These measurements came from the same test page on one physical device in landsc
 
 **The page can fill the display while both `innerWidth` and `visualViewport.width` still report 867.** The document and test field measured 951 wide. A 16 CSS pixel ruler reached the last column of a 2853 × 2007 screenshot at its full 48 physical pixels. Reverting the change based on the reported visible width brought the bar back.
 
+### When the game still shows a strip
+
+On the Shuck County Home Screen app, the game stopped at physical pixel 2,600 (counting from zero). The remaining 252 pixels matched the page background. After opening the Home link in Safari and returning, game art reached pixel 2,852. That confirms the manual recovery on this device. The automatic retry still needs the same test on a cold launch.
+
+Compare these values before and after switching apps. Replace `canvas` with the element that frames your game.
+
+```js
+const frame = document.querySelector('canvas')
+console.table({
+  document: document.documentElement.clientWidth,
+  game: frame?.getBoundingClientRect().width,
+  visible: window.visualViewport?.width,
+  window: innerWidth
+})
+```
+
+If the document measures 951 and the game measures 867, check for an inline width copied from `visualViewport` or a fixed parent that clips the game. If both measure 951, inspect the actual screen edge before changing the layout again. A screenshot can tell you something the reported widths cannot.
+
 For a game, size the renderer from its container’s `clientWidth` and `clientHeight`. Use a `ResizeObserver` if that container changes size independently of the window. Keep controls clear of system indicators and check touch targets separately.
 
 ## What the script does
@@ -46,7 +64,7 @@ For a game, size the renderer from its container’s `clientWidth` and `clientHe
 2. Launch the new icon in unfolded landscape. Check that the striped pink ruler stays at the far right and the gold lines remain visible on the other three edges.
 3. Switch apps and return. Wait two seconds. Repeat after rotating and after expanding from Split View. Check for clipped edges and misplaced taps.
 
-The initial edge-to-edge result was verified on hardware. App switching, page restoration, rotation and Split View recovery passed simulated browser tests. Recovery after switching apps still needs confirmation on hardware.
+The initial edge-to-edge result was verified on hardware. App switching, page restoration, rotation and Split View recovery passed simulated browser tests. Check the automatic retry on hardware before relying on it.
 
 The dimensions are a device-specific workaround. Other iOS versions and display settings may behave differently. If your page clips or zooms, remove the script and reload to restore your original layout.
 
