@@ -11,12 +11,12 @@ function page({ standalone = true, ratio = 3, meta = { content: original } } = {
   const events = new EventTarget();
   const viewport = Object.assign(new EventTarget(), { width: 867, height: 669, scale: 1 });
   const document = Object.assign(new EventTarget(), { hidden: false, querySelector: () => meta });
-  let pending;
+  let pending, retry;
   runInNewContext(script, {
     document, window: { visualViewport: viewport }, devicePixelRatio: ratio, navigator: { standalone },
     addEventListener: events.addEventListener.bind(events),
-    clearTimeout() { pending = undefined; },
-    setTimeout(fn, delay) { assert.equal(delay, 550); pending = fn; return 1; }
+    clearTimeout(id) { if (id === 1) pending = undefined; if (id === 2) retry = undefined; },
+    setTimeout(fn, delay) { if (delay === 1300) { retry = fn; return 2; } assert.equal(delay, 550); pending = fn; return 1; }
   });
   function settle() {
     const fn = pending;
@@ -28,7 +28,7 @@ function page({ standalone = true, ratio = 3, meta = { content: original } } = {
     viewport.dispatchEvent(new Event('resize'));
     settle();
   }
-  return { document, events, meta, settle, resize };
+  return { document, events, meta, settle, resize, retry: () => retry?.() };
 }
 
 test('leaves tabs, other pixel ratios, zoom and unmatched sizes alone', () => {
@@ -39,7 +39,7 @@ test('leaves tabs, other pixel ratios, zoom and unmatched sizes alone', () => {
     assert.equal(p.meta.content, original);
   }
   const p = page();
-  for (const size of [[867, 669, 2], [951, 669], [669, 869], [428, 669], [867, 600]]) {
+  for (const size of [[867, 669, 2], [669, 869], [428, 669], [867, 600]]) {
     p.resize(...size);
     assert.equal(p.meta.content, original);
   }
@@ -82,4 +82,25 @@ test('refreshes on foreground and cached page restoration', () => {
   assert.equal(p.meta.content, original);
   p.resize(867, 587);
   assert.equal(p.meta.content, wide);
+});
+
+test('retries an idle launch even when the viewport already reports full size', () => {
+  for (const type of ['', 'keydown', 'pointerdown', 'focusin', 'visibilitychange']) {
+    const p = page();
+    p.events.dispatchEvent(new Event('pageshow'));
+    p.resize(951, 669);
+    assert.equal(p.meta.content, wide);
+    if (type === 'visibilitychange') {
+      p.document.hidden = true;
+      p.document.dispatchEvent(new Event(type));
+      p.document.hidden = false;
+    } else if (type) p.events.dispatchEvent(new Event(type));
+    p.retry();
+    assert.equal(p.meta.content, type ? wide : original);
+    p.settle();
+    assert.equal(p.meta.content, wide);
+    p.events.dispatchEvent(new Event('pageshow'));
+    p.retry();
+    assert.equal(p.meta.content, wide);
+  }
 });

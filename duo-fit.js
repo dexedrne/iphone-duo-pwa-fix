@@ -1,32 +1,54 @@
 (function fitDuo() {
-  if (!navigator.standalone || devicePixelRatio !== 3) return;
+  if (window.Capacitor || !navigator.standalone || devicePixelRatio !== 3) return;
   const meta = document.querySelector('meta[name="viewport"]');
   if (!meta) return;
   const original = meta.content;
   const wide = 'width=951, height=669, initial-scale=1, viewport-fit=cover';
-  let timer;
+  let timer, launch;
+  const ready = () => !document.hidden && window.visualViewport?.scale === 1 &&
+    !document.activeElement?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
+  function apply(tag) {
+    meta.content = tag;
+    window.requestAnimationFrame?.(() => window.dispatchEvent(new Event('resize')));
+  }
   function settle() {
     clearTimeout(timer);
     timer = setTimeout(() => {
-      if (document.hidden || window.visualViewport?.scale !== 1) return;
+      if (!ready()) return;
       const { width, height } = window.visualViewport;
       const landscape = (width === 867 || width === 951) && (height === 669 || height === 587);
-      if (landscape && meta.content === original && (width === 867 || height === 587)) {
-        meta.content = wide;
+      if (landscape && meta.content === original) {
+        apply(wide);
       } else if (!landscape && meta.content === wide) {
-        meta.content = original;
+        apply(original);
       }
     }, 550);
   }
   // On return WebKit may lose the painted area while keeping the same meta value.
+  function cancelLaunch() {
+    clearTimeout(launch);
+    launch = null;
+  }
   function refresh() {
+    cancelLaunch();
     clearTimeout(timer);
-    if (document.hidden || window.visualViewport?.scale !== 1) return;
-    if (meta.content === wide) meta.content = original;
+    if (!ready()) return;
+    if (meta.content === wide) apply(original);
     settle();
   }
   addEventListener('orientationchange', refresh);
-  addEventListener('pageshow', event => { if (event.persisted) refresh(); });
+  // A fresh install can report full width while the bar is still painted.
+  addEventListener('pageshow', event => {
+    if (event.persisted) return refresh();
+    if (launch !== undefined) return;
+    launch = setTimeout(() => {
+      if (meta.content === wide && document.body?.dataset?.playing == null) refresh();
+    }, 1300);
+  });
+  for (const type of ['pointerdown', 'keydown', 'focusin']) {
+    addEventListener(type, cancelLaunch, { once: true, capture: true });
+  }
+  document.addEventListener('focusout', settle);
   addEventListener('resize', settle);
   window.visualViewport?.addEventListener('resize', settle);
   document.addEventListener('visibilitychange', refresh);
