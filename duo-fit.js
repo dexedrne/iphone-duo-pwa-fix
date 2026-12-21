@@ -5,7 +5,7 @@
   const original = meta.content;
   const plain = original.split(',').filter(part => !/^\s*viewport-fit\s*=/i.test(part)).join(',');
   const wide = 'width=951, height=669, initial-scale=1, viewport-fit=cover';
-  let timer, launch;
+  let timer, launch, stale = false;
   const ready = () => !document.hidden && window.visualViewport?.scale === 1 &&
     !document.activeElement?.matches?.('input,textarea,select,[contenteditable]:not([contenteditable="false"])');
   function apply(tag) {
@@ -16,7 +16,9 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       if (!ready()) return;
-      const { width, height } = window.visualViewport;
+      if (stale) return refresh();
+      const width = Math.round(window.visualViewport.width);
+      const height = Math.round(window.visualViewport.height);
       const landscape = (width === 867 || width === 951) && (height === 669 || height === 587);
       if (landscape && (meta.content === original || meta.content === plain)) {
         apply(wide);
@@ -33,7 +35,10 @@
   function refresh() {
     cancelLaunch();
     clearTimeout(timer);
-    if (!ready()) return;
+    // Typing or zoom can block this, so settle() finishes it once they end.
+    const blocked = !ready();
+    stale = blocked && meta.content === wide;
+    if (blocked) return;
     if (meta.content === wide) apply(original);
     settle();
   }

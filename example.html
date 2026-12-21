@@ -15,6 +15,9 @@
     strong { color: #ff9fb3 }
     dl { font-variant-numeric: tabular-nums; display: grid; grid-template-columns: 1fr auto; gap: .5rem }
     dd { margin: 0; text-align: right }
+    #near, #far { position: fixed; top: 0; left: 0; visibility: hidden; pointer-events: none }
+    #near { width: env(safe-area-inset-left, 0px); height: env(safe-area-inset-top, 0px) }
+    #far { width: env(safe-area-inset-right, 0px); height: env(safe-area-inset-bottom, 0px) }
   </style>
 </head>
 <body>
@@ -26,13 +29,18 @@
         <dt>Page</dt><dd id="page"></dd>
         <dt>Visible viewport</dt><dd id="visible"></dd>
         <dt>Zoom</dt><dd id="zoom"></dd>
+        <dt>Safe area</dt><dd id="insets"></dd>
       </dl>
       <p>Does the <strong>pink stripe</strong> reach the right edge? Check the gold lines on the other three sides too.</p>
       <p>Switch apps and return. After two seconds, check the edges again.</p>
     </section>
   </main>
+  <div id="near"></div><div id="far"></div>
   <script>
     const field = document.querySelector('main');
+    // Two probes, so a half turn that swaps left and right still changes a size.
+    const near = document.querySelector('#near');
+    const far = document.querySelector('#far');
     const size = (w, h) => Math.round(w) + ' × ' + Math.round(h);
     document.querySelector('#mode').textContent = navigator.standalone
       ? 'Home Screen · Open in landscape.'
@@ -43,8 +51,14 @@
       document.querySelector('#page').textContent = size(box.width, box.height);
       document.querySelector('#visible').textContent = v ? size(v.width, v.height) : 'Unavailable';
       document.querySelector('#zoom').textContent = v ? v.scale.toFixed(2) + '×' : 'Unavailable';
+      const a = near.getBoundingClientRect();
+      const b = far.getBoundingClientRect();
+      document.querySelector('#insets').textContent =
+        [['T', a.height], ['R', b.width], ['B', b.height], ['L', a.width]]
+          .map(([side, inset]) => side + ' ' + Math.round(inset)).join(' · ');
     }
-    new ResizeObserver(measure).observe(field);
+    const observer = new ResizeObserver(measure);
+    for (const box of [field, near, far]) observer.observe(box);
     window.visualViewport?.addEventListener('resize', measure);
     measure();
   </script>

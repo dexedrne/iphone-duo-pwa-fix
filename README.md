@@ -61,10 +61,10 @@ For a game, size the renderer from its container’s `clientWidth` and `clientHe
 
 ## What the script does
 
-- Checks for standalone mode, a 3× pixel ratio and 1× zoom. The measured landscape widths were 867 and 951, with heights of 669 or 587 during transitions. A fresh launch can report 951 × 669 while a bar is still visible.
+- Checks for standalone mode, a 3× pixel ratio and 1× zoom. Viewport dimensions are rounded to the nearest CSS pixel before matching. The measured landscape widths were 867 and 951, with heights of 669 or 587 during transitions. A fresh launch can report 951 × 669 while a bar is still visible.
 - Waits 550 ms for resizing to settle, then requests `width=951, height=669, initial-scale=1, viewport-fit=cover` on a matching viewport.
 - Temporarily releases viewport cover and retries the fit once 1.3 seconds after a fresh page appears. Interaction, focus, rotation or an app switch cancels the retry. A game can also set `data-playing` on the body to skip it. The retry alone was insufficient on the Shuck County device test.
-- Restores the original viewport before checking again on foreground, rotation or a page restored from the back-forward cache. This handles a stale tag after an app switch. The narrower layout may appear briefly.
+- Restores the original viewport before checking again on foreground, rotation or a page restored from the back-forward cache. If typing or zoom blocks a refit, the next settled resize or focus change retries it. The narrower layout may appear briefly.
 - Listens for window and visual viewport resizes so a narrow Split View can use the original settings. It never reloads the page.
 
 ## Verify on your device
