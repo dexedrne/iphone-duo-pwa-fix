@@ -1,4 +1,4 @@
-# iPhone Duo PWA landscape fix
+# iPhone Duo PWA Fix
 
 On an unfolded iPhone Duo (iOS 27.2.1), a web app opened from the Home Screen in landscape leaves an empty strip on the right, 84 points wide. This small script asks for the full size after launch.
 
@@ -25,8 +25,8 @@ It leaves Safari tabs, other screen sizes and zoomed pages alone. It has no depe
 
 The first result was checked on one real phone. Coming back from another app, rotating and split view were only tested in simulated browsers. Other iOS versions and display settings may behave differently.
 
-If your game still shows a strip, read [what we measured, what to compare and what the script does](docs/details.md).
+If your game still shows a strip, [docs/details.md](docs/details.md) has the measurements, what to compare and what the script does.
 
-`node --test test.mjs` runs the tests (Node 18 or newer). They simulate the viewport and can't show where the pixels land.
+Tests: `node --test test.mjs` with Node 18 or newer. They simulate the viewport and can't show where the pixels land. MIT, see [LICENSE](LICENSE). Keep that notice with the script.
 
-MIT license. Keep the [notice](LICENSE) with the script.
+More tools for mobile web games: [dexedrne.github.io/tools](https://dexedrne.github.io/tools/#mobile)

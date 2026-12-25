@@ -17,14 +17,14 @@ These measurements came from the same test page on one physical device in landsc
 
 In the Shuck County Home Screen app, the game stopped at physical pixel 2,600 (counting from zero). The remaining 252 pixels matched the page background. After opening the Home link in Safari and returning, game art reached pixel 2,852, so this works as a manual fix on this phone. The automatic retry failed on a later cold launch. The game's **Fit screen** button then forced the game layer to the full size, on the same phone:
 
-| What we measured | Before tap | After tap |
+| Measured | Before tap | After tap |
 | --- | ---: | ---: |
 | Document width (CSS pixels) | 951 | 951 |
 | Game width (CSS pixels) | 951 | 951 |
 | Visible viewport after the tap (CSS pixels) | — | 867 |
 | Right strip (physical pixels) | 252 | 252 |
 
-The tap registered and the button changed to **Undo fit**, but a 951 pixel game layer did not bring back the hidden area. In this state, use **Home** on the Shuck County title screen, dismiss Safari and return to the app. We don't know what causes this in iOS.
+The tap registered and the button changed to **Undo fit**, but a 951 pixel game layer did not bring back the hidden area. In this state, use **Home** on the Shuck County title screen, dismiss Safari and return to the app. I don't know what causes this in iOS.
 
 Compare these values before and after switching apps. Replace `canvas` with the element that frames your game.
 
